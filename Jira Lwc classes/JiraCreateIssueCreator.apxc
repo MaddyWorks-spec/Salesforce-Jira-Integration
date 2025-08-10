@@ -1,0 +1,67 @@
+public class JiraCreateIssueCreator {
+    
+    @AuraEnabled(cacheable = true)
+    public Static String CreateIssueFromAura(String summary, string description){
+     
+        Http http = new Http();
+        HttpRequest req = new HttpRequest();
+        req.setMethod('POST');
+        req.setEndpoint('callout:JiraConnect/rest/api/2/issue');
+        req.setHeader('content-Type','application/json');
+        
+        //Define Project key and IssueType (eg task =)
+        String body = JSON.serialize(new map<String,Object>{
+            'fields' => new Map<String,Object>{
+                'project' => new map<String,String>{'key' => 'KAN'},
+                    'summary' => summary,
+                    'description' => Description,
+                    'issuetype' => new Map<String, String>{'name' => 'Task'}
+     				
+            }
+        });
+        
+        req.setBody(body);
+        
+        HttpResponse response = http.send(req);
+        if(response.getStatusCode() == 201){
+            return 'Issue created successfully: '+response.getBody();
+        }else{
+            return 'Error: '+response.getBody()+' '+response.getStatus(); 
+        }
+        
+    }
+    
+    
+    //@AuraEnabled(cacheable=true)
+    @future(callout = true)
+    public static void createJiraIssue(String summary, String description){
+        Http http = new Http();
+        HttpRequest req = new HttpRequest();
+        req.setMethod('POST');
+        req.setEndpoint('callout:JiraConnect/rest/api/2/issue');
+        req.setHeader('content-Type','application/json');
+        
+        //Define Project key and IssueType (eg task =)
+        String body = JSON.serialize(new map<String,Object>{
+            'fields' => new Map<String,Object>{
+                'project' => new map<String,String>{'key' => 'KAN'},
+                    'summary' => summary,
+                    'description' => Description,
+                    'issuetype' => new Map<String, String>{'name' => 'Task'}
+
+            }
+        });
+        req.setBody(body);
+        
+        HttpResponse response = http.send(req);
+        if(response.getStatusCode() == 201){
+            system.debug('Issue created successfully: '+response.getBody());
+        }else{
+            system.debug('Error: '+response.getBody());
+            system.debug('Error: '+response.getStatus());
+            
+            
+        }
+        
+    }
+}

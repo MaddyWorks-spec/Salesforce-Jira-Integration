@@ -1,0 +1,45 @@
+public with sharing class JiraIssueFetcher {
+    
+    @AuraEnabled(cacheable=true)
+    public static List<JWrapper> getJiraIssue(){
+        
+        Http http = new Http();
+        
+        HttpRequest req = new HttpRequest();
+        req.setEndpoint('callout:JiraConnect/rest/api/2/search?jql=project=KAN');
+        req.setHeader('content-Type','application/json');
+        req.setMethod('GET');
+        
+        HttpResponse Response = http.send(req);
+        
+        if(Response.getStatusCode() == 200){
+		     List<JWrapper> jiralist = new List<JWrapper>();
+            map<String,Object> result = (map<String,Object>) JSON.deserializeUntyped(Response.getBody());
+            List<Object> issueList = (List<Object>) result.get('issues');
+            
+            for(Object issueObj : issueList){
+                Map<String, Object> issue = (Map<String, Object>) issueObj;
+                Map<String, Object> fields = (map<String, Object>) issue.get('fields');
+                
+                JWrapper j  = new JWrapper();
+                j.key = (String) issue.get('key');
+                j.summary = (String) fields.get('summary');
+                j.status = (String) ((map<String,Object>) fields.get('status')).get('name');
+                j.assignee = fields.get('assignee') != null ? (String)((Map<String, Object>) fields.get('assignee')).get('displayName') :'Unassigned';
+                jiralist.add(j);
+            }
+ 
+            return jiralist;
+        }else{
+            throw new AuraHandledException('Jira fetch failed: '+Response.getBody());
+        }
+        
+    }
+    
+    public class JWrapper{
+        @AuraEnabled public String key;
+        @AuraEnabled public String summary;
+        @AuraEnabled public String status;
+        @AuraEnabled public String assignee;
+    }
+}

@@ -1,0 +1,118 @@
+public with sharing class jiraTrackerController {
+    
+    //summary
+    //description
+    //priority
+    //assignee
+    //Issuetype
+    
+    @future(callout = true)
+    public static void sendRecordsToJira(Id RecordID ,String summary ,String description ,String priority ,String assignee ,String issueType){
+        
+        //Make a http post method to post the data to the Jira
+        Http httpObj = new Http();
+        
+        HttpRequest request = new HttpRequest();
+        request.setEndpoint('callout:JiraConnect/rest/api/2/issue');
+        request.setMethod('POST');
+        request.setHeader('content-Type','application/json');
+        
+        String Body = JSON.serialize(new map<String,Object>{
+            'fields'=> new map<String,Object>{
+                'project' => new map<String, String>{'key'=>'KAN'},
+                    'summary' => summary,
+                    'description' => description,
+                    'issuetype' => new map<String, String>{'name'=> issueType},
+                    'priority' => new Map<String, String>{'name' => priority}
+                    //'assignee' => new Map<String, String>{'name' => assignee}
+            }
+        });
+        request.setBody(Body);
+        HttpResponse Response = httpObj.send(request);
+        
+        
+        
+        if(Response.getStatusCode() == 201){
+            
+            Map<String,Object> result = (Map<String,Object>) JSON.deserializeUntyped(Response.getBody());
+            
+            String IssueKey = (String) result.get('key');
+            system.debug(Response.getBody());
+            system.debug('Future Method'+IssueKey);
+            
+            Jira_Issue_Tracker__c JIT = new Jira_Issue_Tracker__c( Id = RecordID, Jira_Issue_Key__c = IssueKey );
+            update JIT;
+            
+        }else{
+            system.debug('We ran into error'+Response.getBody()+' '+Response.getStatus());
+        }
+    }
+    
+    //summary
+    //description
+    //priority
+    //assignee
+    //issueType
+    @future(callout = true)
+    public static void updateRecordsToJira(String summary, String description, String priority, String TrackId){
+        
+        
+        //Make a http post method to post the data to the Jira
+        Http httpObj = new Http();
+        
+        HttpRequest request = new HttpRequest();
+        system.debug('setEndpoint'+TrackId);
+        request.setEndpoint('callout:JiraConnect/rest/api/2/issue/'+TrackId);
+        request.setMethod('PUT');
+        request.setHeader('content-Type','application/json');
+        
+        String Body = JSON.serialize(new map<String,Object>{
+            'fields'=> new map<String,Object>{
+                //'project' => new map<String, String>{'key'=>'KAN'},
+                    'summary' => summary,
+                    'description' => description,
+                    //'issuetype' => new map<String, String>{'name'=> issueType},
+                    'priority' => new Map<String, String>{'name' => priority}
+                    //'assignee' => new Map<String, String>{'name' => assignee}
+            }
+        });
+        request.setBody(Body);
+        HttpResponse Response = httpObj.send(request);
+        
+        if(Response.getStatusCode() == 204){
+            system.debug(Response.getBody());
+            
+        }else{
+            system.debug('We ran into error'+Response.getBody()+' '+Response.getStatus());
+        }
+    }
+   
+    
+    //Scenerio to delete a jira Record on delete of the RecordId, I should be able to Delete KAN Key That has been generated
+    @future(callout = true)
+    public static void DeleteRecordOfJira(String JiraId){
+        
+        Http http = new Http();
+        HttpRequest Request = new HttpRequest();
+        Request.setEndpoint('callout:JiraConnect/rest/api/2/issue/'+JiraId);
+        Request.setMethod('DELETE');
+        Request.setHeader('content-Type','application/json');
+        
+        HttpResponse Response = http.send(Request);
+        
+            if(Response.getStatusCode() == 204){
+                system.debug(Response.getStatusCode());
+            }else{
+                system.debug('Error Happened'+Response.getStatusCode()+'-'+Response.getStatus());
+            }
+    }
+    
+    
+    @AuraEnabled(cacheable=true)
+    public static List<Jira_Issue_Tracker__c> getJiraRecords(){
+        return [SELECT Id, Jira_Issue_Key__c, Summary__c, Status__c, Priority__c, Jira_URL__c, Project_Key__c, Last_Updated__c, Assignee__c
+                FROM Jira_Issue_Tracker__c];
+    }
+    
+    
+}
